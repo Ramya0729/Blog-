@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>Signup - MyBlog</title>
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+  <!-- Header -->
+  <header>
+    <nav class="navbar">
+      <div class="nav-left"></div>
+      <div class="nav-center"><div class="logo">MyBlog</div></div>
+      <div class="nav-right">
+        <a id="logoutBtn" class="btn logout" href="#" style="display:none;">Logout</a>
+      </div>
+    </nav>
+  </header>
+
+  <main style="display:flex; justify-content:center; align-items:center; min-height:70vh;">
+    <div class="card" style="width:340px; padding:26px;">
+      <h2 style="text-align:center; margin-bottom:14px;">Create account</h2>
+
+      <form id="signupForm">
+        <label style="display:block; text-align:left; font-weight:600; margin-bottom:6px;">Username</label>
+        <input id="username" type="text" required style="width:100%; padding:10px; margin-bottom:12px;" />
+
+        <label style="display:block; text-align:left; font-weight:600; margin-bottom:6px;">Email</label>
+        <input id="email" type="email" required style="width:100%; padding:10px; margin-bottom:12px;" />
+
+        <label style="display:block; text-align:left; font-weight:600; margin-bottom:6px;">Password</label>
+        <input id="password" type="password" required style="width:100%; padding:10px; margin-bottom:12px;" />
+
+        <button type="submit" style="width:100%; padding:10px; background:#2e7d32; color:#fff; border:none; border-radius:6px; font-weight:700;">Sign up</button>
+
+        <p id="errorMsg" style="color:#d32f2f; margin-top:10px; display:none;"></p>
+        <p style="text-align:center; margin-top:12px; color:#555;">Already have account? <a href="/login.html">Login</a></p>
+      </form>
+    </div>
+  </main>
+
+  <script src="/js/main.js"></script>
+  <script>
+    const signupForm = document.getElementById('signupForm');
+    const errorMsg = document.getElementById('errorMsg');
+
+    signupForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      errorMsg.style.display = 'none';
+      const username = document.getElementById('username').value.trim();
+      const email = document.getElementById('email').value.trim();
+      const password = document.getElementById('password').value.trim();
+      try {
+        await apiFetch('/auth/register', { method: 'POST', body: JSON.stringify({ username, email, password }) });
+        showToast('Signup successful. Please login.', 'success');
+        window.location.href = '/login.html';
+      } catch (err){
+        console.error(err);
+        errorMsg.style.display = 'block';
+        errorMsg.textContent = err.data?.message || err.message || 'Signup failed';
+      }
+    });
+  </script>
+</body>
+</html>

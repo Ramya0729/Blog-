@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>MyBlog</title>
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+  <!-- Header -->
+  <header>
+    <nav class="navbar">
+  <div class="nav-left"></div>
+  <div class="nav-center"><div class="logo">MyBlog</div></div>
+  <div class="nav-right">
+    <a id="logoutBtn" class="btn logout" href="#">Logout</a>
+  </div>
+</nav>
+
+  </header>
+
+  <main>
+    <!-- Create Post (only visible if logged in) -->
+    <section class="card create-post" id="createPostSection" style="display:none;">
+      <h2>Create a Post</h2>
+      <form id="createPostForm">
+        <input id="title" placeholder="Title" required />
+        <textarea id="content" placeholder="Content" required rows="6"></textarea>
+        <button type="submit">Create Post</button>
+      </form>
+    </section>
+
+    <!-- Posts list -->
+    <section id="postsList"></section>
+  </main>
+
+  <script src="/js/main.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', async () => {
+      if(getToken()){
+        document.getElementById('createPostSection').style.display = 'block';
+      }
+
+      async function loadPosts(){
+        try {
+          const posts = await apiFetch('/posts');
+          const postsList = document.getElementById('postsList');
+          postsList.innerHTML = '';
+          if(!Array.isArray(posts) || posts.length === 0){
+            postsList.innerHTML = '<p class="no-posts">No posts found.</p>';
+            return;
+          }
+          posts.reverse().forEach(post => {
+            const article = document.createElement('article');
+            article.className = 'card';
+            const preview = (post.content && post.content.length > 120) ? post.content.substring(0,120) + "..." : (post.content || '');
+            article.innerHTML = `
+              <h2>${post.title}</h2>
+              <p>${preview}</p>
+              <a href="/post.html?id=${post._id}" class="read-more">Read more</a>
+            `;
+            postsList.appendChild(article);
+          });
+        } catch (err){
+          console.error(err);
+          showToast('Failed to load posts', 'error');
+        }
+      }
+
+      await loadPosts();
+
+      const form = document.getElementById('createPostForm');
+      if(form){
+        form.addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const title = document.getElementById('title').value.trim();
+          const content = document.getElementById('content').value.trim();
+          if(!title || !content){ showToast('Please fill title and content', 'error'); return; }
+          try {
+            await apiFetch('/posts', { method: 'POST', body: JSON.stringify({ title, content }) });
+            showToast('✅ Post created', 'success');
+            form.reset();
+            await loadPosts();
+          } catch (err){
+            console.error(err);
+            showToast(err.data?.message || 'Create post failed', 'error');
+          }
+        });
+      }
+    });
+  </script>
+</body>
+</html>

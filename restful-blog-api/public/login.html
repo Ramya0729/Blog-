@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>Login - MyBlog</title>
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+  <!-- Header -->
+  <header>
+    <nav class="navbar">
+      <div class="nav-left"></div>
+      <div class="nav-center"><div class="logo">MyBlog</div></div>
+      <div class="nav-right">
+        <a id="logoutBtn" class="btn logout" href="#" style="display:none;">Logout</a>
+      </div>
+    </nav>
+  </header>
+
+  <main style="display:flex; justify-content:center; align-items:center; min-height:70vh;">
+    <div class="card" style="width:340px; padding:26px;">
+      <h2 style="text-align:center; margin-bottom:14px;">Login</h2>
+
+      <form id="loginForm">
+        <label>Email</label>
+        <input id="email" type="email" required />
+
+        <label>Password</label>
+        <input id="password" type="password" required />
+
+        <button type="submit" class="btn" style="width:100%;">Login</button>
+
+        <p id="errorMsg" style="color:#d32f2f; margin-top:10px; display:none;"></p>
+        <p style="text-align:center; margin-top:12px; color:#555;">Don't have account? <a href="/signup.html">Sign up</a></p>
+      </form>
+    </div>
+  </main>
+
+  <script src="/js/main.js"></script>
+  <script>
+    const loginForm = document.getElementById('loginForm');
+    const errorMsg = document.getElementById('errorMsg');
+
+    loginForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      errorMsg.style.display = 'none';
+
+      const email = document.getElementById('email').value.trim();
+      const password = document.getElementById('password').value.trim();
+
+      try {
+        const data = await apiFetch('/auth/login', {
+          method: 'POST',
+          body: JSON.stringify({ email, password })
+        });
+
+        // 🔥 Make sure backend returns "token" key. If it's "accessToken" update this.
+        const token = data.token || data.accessToken;
+        console.log("Login response:", data);
+
+
+        if (token) {
+          setToken(token);           // saves to localStorage
+          showToast('✅ Login successful', 'success');
+
+          // 🔥 update nav immediately
+          updateNav();
+
+          // 🔥 small delay to allow toast to show before redirect
+          setTimeout(() => {
+            window.location.href = '/index.html';
+          }, 800);
+        } else {
+          throw { data: { message: 'No token in response' } };
+        }
+      } catch (err) {
+        console.error(err);
+        errorMsg.style.display = 'block';
+        errorMsg.textContent = err.data?.message || err.message || 'Login failed';
+      }
+    });
+  </script>
+</body>
+</html>

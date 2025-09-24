@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>Post - MyBlog</title>
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+  <!-- Header -->
+  <header>
+    <nav class="navbar">
+      <div class="nav-left"></div>
+      <div class="nav-center"><div class="logo">MyBlog</div></div>
+      <div class="nav-right">
+        <a id="logoutBtn" class="btn logout" href="#" style="display:none;">Logout</a>
+      </div>
+    </nav>
+  </header>
+
+  <main style="max-width:900px; margin:20px auto; padding:0 12px;">
+    <section id="postDetail" class="card">
+      <h2>Loading...</h2>
+      <p></p>
+    </section>
+
+    <section class="card" id="commentsSection">
+      <h3>Comments</h3>
+      <div id="commentsList" style="margin-top:12px;"></div>
+
+      <form id="commentForm" style="display:none; margin-top:12px;">
+        <textarea id="commentText" rows="4" placeholder="Write a comment..." style="width:100%; padding:10px; margin-bottom:8px;"></textarea>
+        <button type="submit" style="padding:8px 12px; background:#2e7d32; color:#fff; border:none; border-radius:6px;">Add Comment</button>
+      </form>
+    </section>
+  </main>
+
+  <div id="postActions"></div>
+
+  <div id="commentsSection">
+  <h3>Comments</h3>
+  <div id="commentsList"></div>
+
+  <!-- show only if logged in -->
+  <div id="commentForm" style="margin-top:10px;">
+    <textarea id="commentText" placeholder="Write a comment..."></textarea>
+    <button onclick="addComment()">Post Comment</button>
+  </div>
+</div>
+
+
+   <div class="container">
+    <div id="postContainer"></div>
+  </div>
+  <script src="js/post.js"></script>
+
+  <script src="/js/main.js"></script>
+  <script>
+    const urlParams = new URLSearchParams(window.location.search);
+    const postId = urlParams.get('id');
+
+    document.addEventListener('DOMContentLoaded', async () => {
+      if(getToken()){
+        document.getElementById('commentForm').style.display = 'block';
+      }
+
+      // load post
+      try {
+        const post = await apiFetch('/posts/' + postId);
+        const postDetail = document.getElementById('postDetail');
+        postDetail.innerHTML = `
+          <h2>${post.title}</h2>
+          <p style="white-space:pre-wrap;">${post.content}</p>
+          <small style="color:#777;">Posted on ${new Date(post.createdAt).toLocaleString()}</small>
+        `;
+      } catch (err){
+        console.error(err);
+        showToast('Failed to load post', 'error');
+      }
+
+      // load comments (expects GET /posts/:id/comments)
+      try {
+        const comments = await apiFetch('/posts/' + postId + '/comments');
+        const commentsList = document.getElementById('commentsList');
+        commentsList.innerHTML = '';
+        if(!comments || comments.length === 0){
+          commentsList.innerHTML = '<p style="color:#666;">No comments yet.</p>';
+        } else {
+          comments.forEach(c => {
+            const d = document.createElement('div');
+            d.style.borderBottom = '1px solid #eee';
+            d.style.padding = '8px 0';
+            d.innerHTML = `<p style="margin:0 0 6px;">${c.text}</p><small style="color:#777;">by ${c.authorName || c.username || 'User'} • ${new Date(c.createdAt).toLocaleString()}</small>`;
+            commentsList.appendChild(d);
+          });
+        }
+      } catch (err){
+        console.error(err);
+        showToast('Failed to load comments', 'error');
+      }
+
+      // add comment
+      const commentForm = document.getElementById('commentForm');
+      if(commentForm){
+        commentForm.addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const text = document.getElementById('commentText').value.trim();
+          if(!text){ showToast('Comment cannot be empty', 'error'); return; }
+          try {
+            await apiFetch('/posts/' + postId + '/comments', { method: 'POST', body: JSON.stringify({ text }) });
+            showToast('Comment added', 'success');
+            window.location.reload();
+          } catch (err){
+            console.error(err);
+            showToast(err.data?.message || 'Failed to add comment', 'error');
+          }
+        });
+      }
+    });
+  </script>
+</body>
+</html>
